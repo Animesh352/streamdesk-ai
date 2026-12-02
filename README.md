@@ -1,6 +1,6 @@
 # StreamDesk AI
 
-StreamDesk AI is a real-time incident triage app that makes Kafka and GenAI easy to demonstrate.
+StreamDesk AI triages incoming support tickets and incidents. A FastAPI service accepts each ticket and publishes it to Kafka (Redpanda). A separate worker uses an LLM to summarize it, set a priority, route it to a team and draft a next action, then saves the result for a live dashboard.
 
 ## What It Does
 
@@ -10,12 +10,21 @@ StreamDesk AI is a real-time incident triage app that makes Kafka and GenAI easy
 4. OpenAI GenAI summarizes the ticket, assigns priority, routes it to a team, and drafts the next action.
 5. The result is saved in SQLite and shown in the dashboard.
 
-## Why This Project Is Useful
+## Design
 
-- Kafka shows asynchronous event-driven design.
-- GenAI is the core feature, not a side note.
-- Docker Compose makes the repo easy for others to run.
-- The use case is realistic for support, operations, incident response, and SaaS teams.
+- Kafka decouples intake from triage, so the API returns as soon as a ticket is queued and slow model calls never block submissions.
+- If the OpenAI call fails, or no key is set, the worker falls back to keyword rules for priority and routing, so no ticket is dropped. The stored result records which path produced it.
+- Results are stored in SQLite to keep the demo self-contained.
+- Docker Compose runs Redpanda, the API and the worker with one command.
+
+## Tests
+
+```bash
+make install
+make test
+```
+
+The tests cover the fallback triage logic, the API health endpoint and storage. They do not call OpenAI or need Kafka running.
 
 ## Run It
 
